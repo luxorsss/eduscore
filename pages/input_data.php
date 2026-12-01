@@ -54,11 +54,6 @@ if (!can_edit_schedule_grades($pdo, $user_id, $schedule_id)) {
     exit();
 }
 
-// Cek apakah jadwal ini sudah pernah diisi nilai sebelumnya
-$stmt_check_grades = $pdo->prepare("SELECT COUNT(*) FROM grades WHERE schedule_id = ?");
-$stmt_check_grades->execute([$schedule_id]);
-$has_saved_grades = ((int)$stmt_check_grades->fetchColumn() > 0);
-
 // Ambil daftar siswa beserta nilai saat ini
 $stmt_siswa = $pdo->prepare("
     SELECT st.id, st.nis, st.nama, 
@@ -122,7 +117,7 @@ require_once '../components/header.php';
         
         <div class="flex items-center gap-2 flex-1 md:max-w-xs">
             <label for="targetKolom" class="text-xs font-semibold text-text-muted whitespace-nowrap">Target:</label>
-            <select id="targetKolom" class="w-full bg-white border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg px-3 py-2 text-xs font-semibold text-text-main cursor-pointer min-h-[44px]">
+            <select id="targetKolom" name="kategori" form="formNilai" class="w-full bg-white border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg px-3 py-2 text-xs font-semibold text-text-main cursor-pointer min-h-[44px]">
                 <option value="h_uts" <?= $target_kategori === 'h_uts' ? 'selected' : '' ?>>Harian UTS (H.UTS)</option>
                 <option value="uts" <?= $target_kategori === 'uts' ? 'selected' : '' ?>>Ujian Tengah Semester (UTS)</option>
                 <option value="t_uts" <?= $target_kategori === 't_uts' ? 'selected' : '' ?>>Tambahan / Remedial UTS</option>
@@ -131,6 +126,11 @@ require_once '../components/header.php';
                 <option value="t_uas" <?= $target_kategori === 't_uas' ? 'selected' : '' ?>>Tambahan / Remedial UAS</option>
             </select>
         </div>
+
+        <button type="button" id="btnIsi100" onclick="isiSeratusSemua()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-text-main text-xs font-semibold transition-colors min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-base text-primary">done_all</span>
+            <span>Isi 100 Semua</span>
+        </button>
 
         <div class="flex-1 md:max-w-xs relative">
             <textarea id="pasteBox" rows="1" class="w-full bg-slate-50 border-dashed border border-slate-300 focus:border-primary focus:bg-white rounded-lg text-xs p-2 text-center font-mono placeholder:text-slate-400 min-h-[44px] resize-none" placeholder="Klik & Tempel (Ctrl+V) deret nilai..."></textarea>
@@ -192,7 +192,7 @@ require_once '../components/header.php';
                             </td>
                             
                             <td class="kolom-dinamis kolom-h_uts p-1 border-r border-border-main">
-                                <input type="number" step="any" min="0" max="100" name="n_h_uts[<?= $s['id'] ?>]" value="<?= ($s['h_uts'] !== null && $s['h_uts'] !== '') ? htmlspecialchars($s['h_uts']) : (!$has_saved_grades ? '100' : '') ?>" data-col="h_uts" data-row="<?= $index ?>" class="nilai-input input-h_uts w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
+                                <input type="number" step="any" min="0" max="100" name="n_h_uts[<?= $s['id'] ?>]" value="<?= htmlspecialchars((string)($s['h_uts'] ?? '')) ?>" data-col="h_uts" data-row="<?= $index ?>" class="nilai-input input-h_uts w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
                             </td>
                             <td class="kolom-dinamis kolom-uts p-1 border-r border-border-main">
                                 <input type="number" step="any" min="0" max="100" name="n_uts[<?= $s['id'] ?>]" value="<?= $s['uts'] ?>" data-col="uts" data-row="<?= $index ?>" class="nilai-input input-uts w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
@@ -202,7 +202,7 @@ require_once '../components/header.php';
                             </td>
                             
                             <td class="kolom-dinamis kolom-h_uas p-1 border-r border-border-main">
-                                <input type="number" step="any" min="0" max="100" name="n_h_uas[<?= $s['id'] ?>]" value="<?= ($s['h_uas'] !== null && $s['h_uas'] !== '') ? htmlspecialchars($s['h_uas']) : (!$has_saved_grades ? '100' : '') ?>" data-col="h_uas" data-row="<?= $index ?>" class="nilai-input input-h_uas w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
+                                <input type="number" step="any" min="0" max="100" name="n_h_uas[<?= $s['id'] ?>]" value="<?= htmlspecialchars((string)($s['h_uas'] ?? '')) ?>" data-col="h_uas" data-row="<?= $index ?>" class="nilai-input input-h_uas w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
                             </td>
                             <td class="kolom-dinamis kolom-uas p-1 border-r border-border-main">
                                 <input type="number" step="any" min="0" max="100" name="n_uas[<?= $s['id'] ?>]" value="<?= $s['uas'] ?>" data-col="uas" data-row="<?= $index ?>" class="nilai-input input-uas w-full p-2 bg-transparent text-center font-semibold text-text-main border-0 focus:ring-2 focus:ring-primary/20 focus:bg-white rounded tabular-nums" placeholder="-">
@@ -353,6 +353,24 @@ require_once '../components/header.php';
     const STORAGE_KEY = 'memori_input_eduscore';
 
     document.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('status') === 'saved') {
+            const totalSaved = parseInt(urlParams.get('total') || '0', 10);
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: totalSaved > 0 ? `Data nilai ${totalSaved} siswa tersimpan` : 'Data nilai tersimpan',
+                showConfirmButton: false,
+                timer: 2500,
+                timerProgressBar: true
+            });
+            urlParams.delete('status');
+            urlParams.delete('total');
+            const cleanQuery = urlParams.toString();
+            window.history.replaceState({}, document.title, window.location.pathname + (cleanQuery ? '?' + cleanQuery : ''));
+        }
+
         if (kolomPencarian) {
             kolomPencarian.focus();
             kolomPencarian.select();
@@ -367,6 +385,73 @@ require_once '../components/header.php';
             sesuaikanUrutan(true);
         }
     });
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function isiSeratusSemua() {
+        if (!targetDropdown) return;
+        const targetCol = targetDropdown.value;
+        const targetLabel = targetDropdown.options[targetDropdown.selectedIndex].text;
+        const rows = Array.from(document.querySelectorAll('tr.data-row'));
+        if (rows.length === 0) return;
+
+        let filledCount = 0;
+        const skippedNames = [];
+
+        rows.forEach(row => {
+            const input = row.querySelector('.input-' + targetCol);
+            if (!input) return;
+            const studentName = (row.querySelector('.student-name')?.textContent || '').trim();
+
+            if (input.value.trim() === '') {
+                input.value = '100';
+                input.parentElement.classList.add('bg-success-subtle');
+                setTimeout(() => input.parentElement.classList.remove('bg-success-subtle'), 1200);
+                filledCount++;
+            } else {
+                skippedNames.push(studentName || 'Siswa tanpa nama');
+            }
+        });
+
+        if (skippedNames.length === 0) {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: `${filledCount} siswa diisi 100 (${targetLabel}). Klik Simpan untuk menyimpan.`,
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+            return;
+        }
+
+        const listHtml = skippedNames
+            .map(name => `<li>${escapeHtml(name)}</li>`)
+            .join('');
+        const summaryText = filledCount > 0
+            ? `<p class="text-xs text-slate-700 mb-2"><b>${filledCount} siswa</b> kosong telah diisi <b>100</b> pada kolom <b>${escapeHtml(targetLabel)}</b>.</p>`
+            : `<p class="text-xs text-slate-700 mb-2">Tidak ada sel yang diisi pada kolom <b>${escapeHtml(targetLabel)}</b>.</p>`;
+
+        Swal.fire({
+            icon: 'info',
+            title: filledCount > 0 ? 'Sebagian Diisi 100' : 'Semua Sudah Ada Data',
+            html: `${summaryText}
+                   <p class="text-xs text-slate-600 text-left mb-1"><b>${skippedNames.length} siswa sudah ada datanya</b> sehingga tidak diisi 100:</p>
+                   <ul class="text-xs text-slate-700 text-left list-disc pl-5 max-h-44 overflow-y-auto space-y-0.5 border border-slate-200 rounded-lg p-2.5 bg-slate-50">${listHtml}</ul>
+                   ${filledCount > 0 ? '<p class="text-[11px] text-slate-500 mt-2">Jangan lupa klik <b>Simpan Semua Nilai</b>.</p>' : ''}`,
+            confirmButtonColor: '#0f2942',
+            confirmButtonText: 'OK',
+            customClass: {
+                popup: 'rounded-xl shadow-md border border-slate-200 text-sm font-sans',
+                confirmButton: 'rounded-lg text-xs font-semibold px-4 py-2.5'
+            }
+        });
+    }
 
     function hapusMemori() {
         localStorage.removeItem(STORAGE_KEY);

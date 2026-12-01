@@ -68,18 +68,27 @@ try {
     $stmt_clean->execute([$schedule_id]);
 
     $pdo->commit();
-    echo "<!DOCTYPE html><html><body style='background-color:#f8f9ff;'><script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
-          <script>
-            Swal.fire({ 
-                icon: 'success', 
-                title: 'Berhasil!', 
-                text: 'Data nilai $berhasil siswa telah disimpan.', 
-                showConfirmButton: false, 
-                timer: 1500
-            }).then(() => { 
-                window.location.href = 'dashboard.php'; 
-            });
-          </script></body></html>";
+
+    $stmt_sched = $pdo->prepare("SELECT class_id, subject_id FROM teaching_schedules WHERE id = ? LIMIT 1");
+    $stmt_sched->execute([$schedule_id]);
+    $sched = $stmt_sched->fetch(PDO::FETCH_ASSOC);
+
+    if (!$sched) {
+        header("Location: dashboard.php");
+        exit();
+    }
+
+    $kategori = $_POST['kategori'] ?? 'uts';
+    if (!in_array($kategori, ['h_uts', 'uts', 't_uts', 'h_uas', 'uas', 't_uas'], true)) {
+        $kategori = 'uts';
+    }
+
+    $redirect_url = "input_data.php?kelas=" . (int)$sched['class_id']
+                  . "&mapel=" . (int)$sched['subject_id']
+                  . "&kategori=" . urlencode($kategori)
+                  . "&status=saved&total=" . (int)$berhasil;
+    header("Location: " . $redirect_url);
+    exit();
 
 } catch (PDOException $e) {
     $pdo->rollBack();
