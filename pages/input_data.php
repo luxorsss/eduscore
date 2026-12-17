@@ -112,10 +112,10 @@ require_once '../components/header.php';
     <div class="bg-surface-card p-4 rounded-xl border border-border-main shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <div class="relative flex-1">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-base">search</span>
-            <input type="text" id="cariSiswa" autofocus class="w-full bg-white border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg pl-9 pr-3.5 py-2.5 text-xs font-medium placeholder:text-slate-400 min-h-[44px]" placeholder="Ketik nama siswa lalu Enter untuk fokus...">
+            <input type="text" id="cariSiswa" autofocus enterkeyhint="search" class="w-full bg-white border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg pl-9 pr-3.5 py-2.5 text-xs font-medium placeholder:text-slate-400 min-h-[44px]" placeholder="Ketik nama siswa lalu Enter untuk fokus...">
         </div>
         
-        <div class="flex items-center gap-2 flex-1 md:max-w-xs">
+        <div class="mobile-hide-on-search flex items-center gap-2 flex-1 md:max-w-xs">
             <label for="targetKolom" class="text-xs font-semibold text-text-muted whitespace-nowrap">Target:</label>
             <select id="targetKolom" name="kategori" form="formNilai" class="w-full bg-white border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary rounded-lg px-3 py-2 text-xs font-semibold text-text-main cursor-pointer min-h-[44px]">
                 <option value="h_uts" <?= $target_kategori === 'h_uts' ? 'selected' : '' ?>>Harian UTS (H.UTS)</option>
@@ -127,18 +127,18 @@ require_once '../components/header.php';
             </select>
         </div>
 
-        <button type="button" id="btnIsi100" onclick="isiSeratusSemua()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-text-main text-xs font-semibold transition-colors min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
+        <button type="button" id="btnIsi100" onclick="isiSeratusSemua()" class="mobile-hide-on-search px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-text-main text-xs font-semibold transition-colors min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
             <span class="material-symbols-outlined text-base text-primary">done_all</span>
             <span>Isi 100 Semua</span>
         </button>
 
-        <div class="flex-1 md:max-w-xs relative">
+        <div class="mobile-hide-on-search flex-1 md:max-w-xs relative">
             <textarea id="pasteBox" rows="1" class="w-full bg-slate-50 border-dashed border border-slate-300 focus:border-primary focus:bg-white rounded-lg text-xs p-2 text-center font-mono placeholder:text-slate-400 min-h-[44px] resize-none" placeholder="Klik & Tempel (Ctrl+V) deret nilai..."></textarea>
         </div>
     </div>
 
     <!-- Opsi Penyesuaian Urutan Excel -->
-    <div class="bg-surface-card rounded-xl border border-border-main shadow-xs overflow-hidden">
+    <div class="mobile-hide-on-search bg-surface-card rounded-xl border border-border-main shadow-xs overflow-hidden">
         <button type="button" onclick="document.getElementById('syncArea').classList.toggle('hidden')" class="w-full px-4 py-3 min-h-[44px] flex justify-between items-center text-text-main font-semibold text-xs hover:bg-slate-50 transition-colors border-b border-transparent focus-ring">
             <div class="flex items-center gap-2 text-text-muted">
                 <span class="material-symbols-outlined text-base text-primary">sync_alt</span> 
@@ -224,10 +224,33 @@ require_once '../components/header.php';
             </button>
         </div>
     </form>
+
+    <!-- Tombol Cepat Mobile: Reset pencarian dan fokus ke kolom cari siswa -->
+    <button type="button" id="btnKembaliCari" class="hidden md:hidden fixed bottom-5 right-4 z-50 bg-primary hover:bg-primary-hover active:scale-95 text-white px-4 py-3 rounded-full shadow-lg text-xs font-semibold items-center gap-1.5 min-h-[44px] transition-transform">
+        <span class="material-symbols-outlined text-base">search</span>
+        <span>Masuk</span>
+    </button>
 </main>
 
 <script>
     const kolomPencarian = document.getElementById('cariSiswa');
+    const btnKembaliCari = document.getElementById('btnKembaliCari');
+
+    function setTombolKembaliVisible(visible) {
+        if (!btnKembaliCari) return;
+        btnKembaliCari.classList.toggle('hidden', !visible);
+        btnKembaliCari.classList.toggle('flex', visible);
+    }
+
+    function kembaliKePencarian() {
+        if (!kolomPencarian) return;
+        kolomPencarian.value = '';
+        kolomPencarian.dispatchEvent(new Event('input'));
+        kolomPencarian.scrollIntoView({ behavior: 'auto', block: 'center' });
+        kolomPencarian.focus();
+        setTombolKembaliVisible(false);
+    }
+
     if (kolomPencarian) {
         kolomPencarian.addEventListener('input', function() {
             const q = this.value.toLowerCase().trim();
@@ -236,7 +259,15 @@ require_once '../components/header.php';
                 const name = nameEl ? nameEl.innerText.toLowerCase() : '';
                 row.style.display = name.includes(q) ? '' : 'none';
             });
+            const hideOnMobile = q !== '' && window.innerWidth < 768;
+            document.querySelectorAll('.mobile-hide-on-search').forEach(el => {
+                el.style.display = hideOnMobile ? 'none' : '';
+            });
         });
+    }
+
+    if (btnKembaliCari) {
+        btnKembaliCari.addEventListener('click', kembaliKePencarian);
     }
 
     const targetDropdown = document.getElementById('targetKolom');
@@ -244,6 +275,17 @@ require_once '../components/header.php';
 
     // Enter returns to student search; arrow keys navigate the grid
     document.querySelectorAll('.nilai-input').forEach(input => {
+        input.addEventListener('focus', () => setTombolKembaliVisible(true));
+        input.addEventListener('blur', (e) => {
+            if (e.relatedTarget === btnKembaliCari) return;
+            setTimeout(() => {
+                const active = document.activeElement;
+                if (!active || (!active.classList.contains('nilai-input') && active !== btnKembaliCari)) {
+                    setTombolKembaliVisible(false);
+                }
+            }, 180);
+        });
+
         input.addEventListener('keydown', function(e) {
             const currentRow = parseInt(this.getAttribute('data-row'));
             const currentCol = this.getAttribute('data-col');
@@ -252,10 +294,7 @@ require_once '../components/header.php';
             if (e.key === 'Enter') {
                 // Sesuai siklus asli: kembali ke kolom pencarian nama
                 e.preventDefault();
-                if (kolomPencarian) {
-                    kolomPencarian.focus();
-                    kolomPencarian.select();
-                }
+                kembaliKePencarian();
             } else if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 const nextRow = document.querySelector(`.data-row[data-index="${currentRow + 1}"] .input-${currentCol}`);
